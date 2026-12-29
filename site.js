@@ -18,7 +18,9 @@ const L = { stage, x: 0, y: 0, tx: 0, ty: 0, r: 0, held: false, moving: false };
 const draw = () => {
 lens.style.transform = `translate(${L.x - L.r}px,${L.y - L.r}px)`;
 copy.style.transform = `translate(${L.r - L.x}px,${L.r - L.y}px)`;
-if (L.tag) L.tag.style.transform = `translate(${L.x + L.r * 0.42}px,${L.y + L.r * 0.78}px)`;
+if (!L.tag) return;
+const right = stage.offsetWidth - L.tag.offsetWidth - 6, x = L.x + L.r * 0.5;
+L.tag.style.transform = `translate(${Math.max(0, Math.min(x, right))}px,${L.y - L.r * 1.02 - (x > right ? 26 : 0)}px)`;
 };
 const step = () => {
 const dx = L.tx - L.x, dy = L.ty - L.y;
@@ -42,11 +44,12 @@ draw();
 const follow = (e) => {
 const b = stage.getBoundingClientRect();
 L.held = true;
+stage.classList.add('touched');
 go(e.clientX - b.left, e.clientY - b.top);
 L.gone = (L.gone || 0) + 1;
 if (L.tag && L.gone > 40) L.tag.classList.add('done');
 };
-const back = (e) => { if (e.pointerType === 'touch') return; L.held = false; const [x, y] = L.rest(); go(x, y); };
+const back = (e) => { if (e.pointerType === 'touch') return; L.held = false; stage.classList.remove('touched'); const [x, y] = L.rest(); go(x, y); };
 stage.addEventListener('pointerdown', follow);
 stage.addEventListener('pointermove', follow);
 stage.addEventListener('pointerleave', back);
@@ -72,7 +75,7 @@ if (here?.offsetHeight) scrollBy({ top: here.getBoundingClientRect().top - y, be
 else scrollTo({ top: 0, behavior: 'instant' });
 fit();
 };
-const moved = () => new Map($$('.sheet .grow .w, .sheet > main .stage > .badge').map((e) => [e, e.getBoundingClientRect()]));
+const moved = () => new Map($$('.sheet .grow .w, .stage > .block > .badge > .stand').map((e) => [e, e.getBoundingClientRect()]));
 const setTime = (len) => {
 const before = moved();
 keepPlace(() => { root.dataset.len = len; });
@@ -93,6 +96,8 @@ knob();
 document.addEventListener('click', (e) => {
 const a = e.target.closest('a[href^="#"]'), to = a && a.hash.length > 1 && $(a.hash);
 if (to && !to.offsetHeight) setTime('60');
+const more = e.target.closest('a[href^="?for="]');
+if (more) { e.preventDefault(); setTime(more.search.slice(5)); }
 });
 addEventListener('load', () => { const to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (to && !to.offsetHeight) { setTime('60'); to.scrollIntoView(); } });
 document.addEventListener('click', (e) => {
